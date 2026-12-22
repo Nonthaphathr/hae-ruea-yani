@@ -1,0 +1,42 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() { return request.auth != null; }
+    function isHost(code) {
+      return get(/databases/$(database)/documents/rooms/$(code)).data.host == request.auth.uid;
+    }
+
+    // ห้องแข่ง : ครูผู้เปิดห้องเท่านั้นที่แก้หรือปิดห้องได้
+    match /rooms/{code} {
+      allow get: if signedIn();
+      allow create: if signedIn() && code.matches('^[0-9]{4}$')
+        && request.resource.data.host == request.auth.uid
+        && request.resource.data.phase == 'lobby'
+        && request.resource.data.keys().hasOnly(['phase', 'host', 'at']);
+      allow update: if signedIn() && resource.data.host == request.auth.uid
+        && request.resource.data.host == request.auth.uid
+        && request.resource.data.phase in ['lobby', 'play']
+        && request.resource.data.keys().hasOnly(['phase', 'host', 'at', 'startAt', 'poem'])
+        && request.resource.data.get('poem', '').size() < 12000;
+      allow delete: if signedIn() && resource.data.host == request.auth.uid;
+
+      // เรือแต่ละลำ : นักเรียนเขียนได้เฉพาะลำของตัวเอง
+      match /p/{uid} {
+        allow read: if signedIn();
+        allow create, update: if signedIn() && request.auth.uid == uid
+          && exists(/databases/$(database)/documents/rooms/$(code))
+          && request.resource.data.keys().hasOnly(['n', 's', 'h', 'g', 'r', 'at'])
+          && request.resource.data.n is string && request.resource.data.n.size() <= 18
+          && request.resource.data.s is int && request.resource.data.s >= 0 && request.resource.data.s <= 20000;
+        allow delete: if signedIn() && (request.auth.uid == uid || isHost(code));
+      }
+
+      // กระดานอันดับสด : ครูเขียน ทุกคนอ่าน
+      match /live/{doc} {
+        allow get: if signedIn();
+        allow write: if signedIn() && isHost(code);
+      }
+    }
+  }
+}
