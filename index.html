@@ -80,6 +80,7 @@ body.host #verse{left:12px;transform:none;top:76px}body.host #stat{visibility:hi
 .dl{display:inline-flex;align-items:center;min-height:52px;padding:0 18px;margin:4px;border-radius:12px;background:rgba(255,243,220,.14);color:var(--cream);font-weight:700;text-decoration:none}.dl:focus-visible{outline:3px solid #fff}
 .err{background:#7a1f1a;border-radius:12px;padding:10px 16px;text-align:left;margin:10px 0;font-size:15px}
 #card .sl{display:grid;grid-template-columns:7em minmax(0,1fr);align-items:center;text-align:left;font-size:16px}#card .sl input{max-width:none;padding:0;margin:0;background:none;accent-color:var(--gold);min-height:44px}
+.rg{display:flex;flex-wrap:wrap;gap:10px 18px;justify-content:center;align-items:center;margin:10px 0}#card .rg label{display:flex;align-items:center;gap:8px;font-size:16px}.rg select{min-height:44px;font:500 17px K2D,Loma,sans-serif;border:0;border-radius:10px;padding:0 10px;background:var(--cream);color:var(--plum)}
 .chk{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}.chk div{background:rgba(255,210,122,.1);border-radius:10px;padding:8px}.chk small{display:block;opacity:.85;font-size:14px}
 #credit{font-size:15px;opacity:.9;margin-top:10px!important;margin-bottom:0!important}
 #veil{position:fixed;inset:0;background:#0b0616;pointer-events:none;transition:opacity .12s linear}
@@ -128,18 +129,19 @@ function setPoem(p){POEM=p;LINES=p.lines;notes=[];LINES.forEach((w,l)=>{const cu
  END=notes[notes.length-1].t+2.6;GATES=p.gates.map(([l,i,opts,why])=>{const from=sender(LINES,l,i),word=LINES[l][i];return{from,to:[l,i],opts,why:why||`${LINES[from[0]][from[1]]} รับกับ ${word}`,word,lane:opts.indexOf(word)-1,t:notes.find(n=>n.l===l&&n.i===i).t}});
  $('track').replaceChildren(...nt=notes.map(n=>{const b=document.createElement('b');b.textContent=n.s;return b}))}
 // ตรวจโครงบท ใช้ทั้งไฟล์นำเข้าและบทที่ส่งมากับห้องแข่ง
-function checkPoem(p){const e=[],W=l=>`วรรคที่ ${l+1}`,ok=s=>typeof s==='string'&&s.trim()&&s.length<=24;
- if(!Array.isArray(p?.lines)||p.lines.length<4||p.lines.length>24||p.lines.length%4)e.push(`มี ${p?.lines?.length||0} วรรค ต้องครบบทละ 4 วรรค และไม่เกิน 24 วรรค`);
+function checkPoem(p,max=24){const e=[],W=l=>`วรรคที่ ${l+1}`,ok=s=>typeof s==='string'&&s.trim()&&s.length<=24;
+ if(!Array.isArray(p?.lines)||p.lines.length<4||p.lines.length>max||p.lines.length%4)e.push(`มี ${p?.lines?.length||0} วรรค ต้องครบบทละ 4 วรรค และไม่เกิน ${max/4} บท`);
  (p?.lines||[]).forEach((w,l)=>{const n=l%2?6:5;if(w.length!==n||!w.every(ok))e.push(`${W(l)} มี ${w.length} คำ ต้องมี ${n} คำ`)});
  if(!e.length){if(!p.gates?.length)e.push('ต้องมีซุ้มเลือกคำอย่างน้อย 1 วรรค');let q=-1;for(const[l,i,o]of p.gates||[]){if(!(l>q)||!p.lines[l]?.[i]){e.push(`${W(l)} ตำแหน่งซุ้มไม่ถูกต้อง`);continue}q=l;
   if(l%4===0)e.push(`${W(l)} เป็นวรรคแรกของบท ใส่ซุ้มไม่ได้ เพราะไม่มีคำส่ง`);if(o?.length!==3||!o.every(ok)||new Set(o).size!==3||!o.includes(p.lines[l][i]))e.push(`${W(l)} ต้องมีคำลวง 2 คำที่ไม่ซ้ำกันและไม่ซ้ำคำรับ`)}}
  return e}
+const FILE_MAX=160,RACE_MAX=6; // ไฟล์หนึ่งไม่เกิน ๔๐ บท แข่งครั้งละไม่เกิน ๖ บท
 const esc=s=>String(s??'').normalize('NFC').replace(/\u0e4d\u0e32/g,'\u0e33').trim();
 function rowsToPoem(R){const c=(r,i)=>esc(r?.[i]),meta=k=>{const r=R.find(r=>c(r,0)===k);return r?c(r,1).slice(0,60):''},h=R.findIndex(r=>c(r,0).startsWith('วรรคที่'));
  if(h<0)return{err:['ไม่พบหัวตาราง “วรรคที่” ใช้ไฟล์แม่แบบของเกมนี้']};
  const body=R.slice(h+1).filter(r=>c(r,1)||c(r,2)||c(r,3)||c(r,4)),err=[],lines=body.map(r=>c(r,1).split(c(r,1).includes('/')?'/':/\s+/).map(s=>s.trim()).filter(Boolean)),gates=[];
  body.forEach((r,l)=>{const a=c(r,2),b=[c(r,3),c(r,4)];if(!a){if(b[0]||b[1])err.push(`วรรคที่ ${l+1} มีคำลวงแต่ไม่มีคำรับ`);return}const i=lines[l].lastIndexOf(a);if(i<0){err.push(`วรรคที่ ${l+1} ไม่พบคำรับ “${a}” ในตัวบท`);return}const o=b.filter(Boolean),at=(l*2+i)%3;o.splice(Math.min(at,o.length),0,a);gates.push([l,i,o,c(r,5).slice(0,90)])});
- const p={id:'u'+Date.now().toString(36),title:meta('ชื่อบท')||'บทที่นำเข้า',by:meta('ผู้แต่ง'),lines,gates};return{p,err:[...err,...checkPoem(p)]}}
+ const p={id:'u'+Date.now().toString(36),title:meta('ชื่อบท')||'บทที่นำเข้า',by:meta('ผู้แต่ง'),lines,gates};return{p,err:[...err,...checkPoem(p,FILE_MAX)]}}
 function parseCSV(t){const R=[];let r=[],s='',q=false;t=t.replace(/^\ufeff/,'');const d=(t.split('\n')[0].includes('\t'))?'\t':(t.match(/;/g)||[]).length>(t.match(/,/g)||[]).length?';':',';
  for(let i=0;i<t.length;i++){const c=t[i];if(q){if(c==='"'){if(t[i+1]==='"'){s+='"';i++}else q=false}else s+=c}else if(c==='"')q=true;else if(c===d){r.push(s);s=''}else if(c==='\n'){r.push(s.replace(/\r$/,''));R.push(r);r=[];s=''}else s+=c}if(s||r.length){r.push(s);R.push(r)}return R}
 async function readPoemFile(f){if(f.size>2e6)return{err:['ไฟล์ใหญ่เกิน 2 MB']};const b=await f.arrayBuffer();
@@ -147,8 +149,13 @@ async function readPoemFile(f){if(f.size>2e6)return{err:['ไฟล์ใหญ�
   const w=XLSX.read(b),n=w.SheetNames.find(n=>n.includes('บทกาพย์'))||w.SheetNames[0];return rowsToPoem(XLSX.utils.sheet_to_json(w.Sheets[n],{header:1,raw:false,defval:''}))}
  let t;try{t=new TextDecoder('utf-8',{fatal:true}).decode(b)}catch(e){t=new TextDecoder('windows-874').decode(b)}return rowsToPoem(parseCSV(t))} // Excel ไทยบันทึก CSV เป็น windows-874
 const store={get(k,d){try{return JSON.parse(localStorage.getItem('hry-'+k))??d}catch(e){return d}},set(k,v){try{localStorage.setItem('hry-'+k,JSON.stringify(v));return true}catch(e){return false}}};
-let myPoems=(store.get('poems',[])||[]).filter(p=>!checkPoem(p).length);
-const chosen=()=>myPoems.find(p=>p.id===store.get('poem',''))||BUILTIN;
+let myPoems=(store.get('poems',[])||[]).filter(p=>!checkPoem(p,FILE_MAX).length);
+const full=()=>myPoems.find(p=>p.id===store.get('poem',''))||BUILTIN;
+// ช่วงบทที่ใช้แข่ง [บทเริ่ม, จำนวนบท] : เรื่องยาวเริ่มต้นที่ ๒ บท
+const range=p=>{const n=p.lines.length/4,r=store.get('range',{})?.[p.id]||[0,n>RACE_MAX?2:n],a=Math.max(0,Math.min(n-1,r[0]|0));return[a,Math.max(1,Math.min(RACE_MAX,n-a,r[1]|0))]};
+// ตัดเฉพาะช่วง ซุ้มสัมผัสระหว่างบทของบทแรกในช่วงต้องตัดออก เพราะคำส่งอยู่ในบทก่อนหน้า
+function part(p){const[a,n]=range(p),z=a*4;if(!a&&n===p.lines.length/4)return p;return{...p,lines:p.lines.slice(z,z+n*4),gates:p.gates.filter(([l,i])=>l>=z&&l<z+n*4&&!(a&&l===z+1&&i===p.lines[l].length-1)).map(([l,...x])=>[l-z,...x])}}
+const chosen=()=>part(full());
 setPoem(chosen());
 
 /* ---------- ตัวเรนเดอร์ ---------- */
@@ -478,16 +485,18 @@ for(const e of['pointerdown','keydown'])addEventListener(e,()=>{wakeAudio();$('t
 
 /* ---------- ตั้งค่าและนำเข้าบทกาพย์ ---------- */
 const poemText=p=>{const box=el('div',{className:'pv'});for(let b=0;b<p.lines.length;b+=2)box.append(el('div',{},...[b,b+1].map(l=>{const s=el('span');p.lines[l].forEach((w,i)=>{if(i===(p.lines[l].length===5?2:3))s.append(' ');const g=p.gates.some(g=>g[0]===l&&g[1]===i);s.append(g?el('b',{textContent:w}):w)});return s})));return box};
-function settings(msg){const list=el('div',{id:'plist'}),cur=chosen().id;
- for(const p of[BUILTIN,...myPoems]){const r=el('label',{className:'pick'},el('input',{type:'radio',name:'poem',checked:p.id===cur,onchange(){store.set('poem',p.id);setPoem(p);reset(false);$('intro').hidden=true;settings()}}),el('span',{},el('strong',{textContent:p.title}),el('small',{textContent:`${p.by?p.by+' · ':''}${p.lines.length/4} บท ${p.gates.length} ซุ้ม`})));
+function settings(msg){const list=el('div',{id:'plist'}),P=full(),cur=P.id,now=chosen(),N=P.lines.length/4,[ra,rn]=range(P);
+ const pickR=(id,t,v,o)=>{const s=el('select',{id,onchange(){const r=store.get('range',{})||{},x=[ra,rn];x[id==='ra'?0:1]=+this.value;r[P.id]=x;store.set('range',r);setPoem(chosen());reset(false);$('intro').hidden=true;settings()}},...o.map(([k,l])=>el('option',{value:k,textContent:l})));s.value=v;return el('label',{htmlFor:id},t,s)};
+ const rg=N>1?el('div',{className:'rg'},pickR('ra','เริ่มบทที่',ra,Array.from({length:N},(_,i)=>[i,i+1])),pickR('rn','แข่งกี่บท',rn,Array.from({length:Math.min(RACE_MAX,N-ra)},(_,i)=>[i+1,`${i+1} บท`])),el('span',{textContent:`${now.gates.length} ซุ้ม ราว ${Math.round((rn*32*BEAT+8)/10)*10} วินาที`})):'';
+ for(const p of[BUILTIN,...myPoems]){const r=el('label',{className:'pick'},el('input',{type:'radio',name:'poem',checked:p.id===cur,onchange(){store.set('poem',p.id);setPoem(chosen());reset(false);$('intro').hidden=true;settings()}}),el('span',{},el('strong',{textContent:p.title}),el('small',{textContent:`${p.by?p.by+' · ':''}${p.lines.length/4} บท ${p.gates.length} ซุ้ม`})));
   if(p!==BUILTIN)r.append(el('button',{className:'q',textContent:'ลบ',onclick(e){e.preventDefault();if(this.dataset.y){myPoems=myPoems.filter(x=>x!==p);store.set('poems',myPoems);setPoem(chosen());reset(false);$('intro').hidden=true;settings()}else{this.dataset.y=1;this.textContent='ยืนยันลบ'}}}));list.append(r)}
  const file=el('input',{type:'file',id:'pf',accept:'.xlsx,.xls,.csv',hidden:true,onchange:async()=>{const f=file.files[0];if(!f)return;try{const{p,err}=await readPoemFile(f);err?.length?settings(err):preview(p)}catch(e){settings([e.message||'อ่านไฟล์ไม่ได้'])}}});
  const sl=(k,t)=>el('label',{className:'sl'},el('span',{textContent:t}),el('input',{type:'range',id:'v-'+k,min:0,max:100,value:vol[k],oninput(){vol[k]=+this.value;store.set(k,vol[k]);levels()},onchange(){if(k==='sfx')plunge()}}));
  const err=msg?el('div',{className:'err',role:'alert'},el('strong',{textContent:'นำเข้าไม่ได้ แก้ไฟล์ตามนี้แล้วลองใหม่'}),...msg.slice(0,8).map(m=>el('div',{textContent:m}))):'';
- card(el('h2',{textContent:'ตั้งค่า'}),el('h3',{textContent:'บทกาพย์ที่ใช้แข่ง'}),list,err,poemText(chosen()),el('div',{},btn('นำเข้าบทกาพย์',()=>file.click()),dl('yani-template.xlsx','แม่แบบ Excel'),dl('yani-template.csv','แม่แบบ CSV')),file,el('p',{className:'note',textContent:'คำสีทองคือคำที่เป็นซุ้มให้เลือก ครูเปิดห้องแข่งแล้วนักเรียนทุกคนจะได้บทนี้'}),el('h3',{textContent:'เสียง'}),sl('music','เพลง'),sl('sfx','เสียงประกอบ'),btn('เสร็จแล้ว',leave))}
+ card(el('h2',{textContent:'ตั้งค่า'}),el('h3',{textContent:'บทกาพย์ที่ใช้แข่ง'}),list,err,rg,poemText(now),el('div',{},btn('นำเข้าบทกาพย์',()=>file.click()),dl('yani-template.xlsx','แม่แบบ Excel'),dl('yani-template.csv','แม่แบบ CSV')),file,el('p',{className:'note',textContent:'คำสีทองคือคำที่เป็นซุ้มให้เลือก ครูเปิดห้องแข่งแล้วนักเรียนทุกคนจะได้ช่วงบทนี้'}),el('h3',{textContent:'เสียง'}),sl('music','เพลง'),sl('sfx','เสียงประกอบ'),btn('เสร็จแล้ว',leave))}
 function dl(f,t){const a=el('a',{className:'dl',href:f,download:f,textContent:t});a.onclick=async e=>{if(!window.claude?.use)return;e.preventDefault();try{const d=await claude.use('downloads');if(d)await d.save({filename:f,data:await(await fetch(f)).blob()})}catch(x){}};return a}
-function preview(p){card(el('h2',{textContent:'ตรวจก่อนบันทึก'}),el('p',{textContent:p.title+(p.by?' · '+p.by:'')}),poemText(p),el('div',{className:'chk'},...p.gates.map(([l,i,o,w])=>{const f=sender(p.lines,l,i);return el('div',{},el('span',{textContent:`${p.lines[f[0]][f[1]]} → ${p.lines[l][i]}`}),el('small',{textContent:'คำลวง '+o.filter(x=>x!==p.lines[l][i]).join(', ')}))})),el('p',{className:'note',textContent:'เกมไม่ได้ตรวจว่าคำสัมผัสกันจริง โปรดดูว่าคำส่ง → คำรับคล้องจองกัน และคำลวงไม่คล้องจอง'}),
- btn('บันทึกและใช้บทนี้',()=>{myPoems.push(p);const ok=store.set('poems',myPoems)&&store.set('poem',p.id);setPoem(p);reset(false);$('intro').hidden=true;ok?settings():settings(['เบราว์เซอร์นี้ไม่ให้บันทึก ใช้บทนี้ได้จนกว่าจะปิดหน้า'])}),btn('ยกเลิก',()=>settings(),1))}
+function preview(p){card(el('h2',{textContent:'ตรวจก่อนบันทึก'}),el('p',{textContent:`${p.title}${p.by?' · '+p.by:''} · ${p.lines.length/4} บท${p.lines.length/4>RACE_MAX?' เลือกช่วงที่จะแข่งได้หลังบันทึก':''}`}),poemText(p),el('div',{className:'chk'},...p.gates.map(([l,i,o,w])=>{const f=sender(p.lines,l,i);return el('div',{},el('span',{textContent:`${p.lines[f[0]][f[1]]} → ${p.lines[l][i]}`}),el('small',{textContent:'คำลวง '+o.filter(x=>x!==p.lines[l][i]).join(', ')}))})),el('p',{className:'note',textContent:'เกมไม่ได้ตรวจว่าคำสัมผัสกันจริง โปรดดูว่าคำส่ง → คำรับคล้องจองกัน และคำลวงไม่คล้องจอง'}),
+ btn('บันทึกและใช้บทนี้',()=>{myPoems.push(p);const ok=store.set('poems',myPoems)&&store.set('poem',p.id);setPoem(ok?chosen():part(p));reset(false);$('intro').hidden=true;ok?settings():settings(['เบราว์เซอร์นี้ไม่ให้บันทึก ใช้บทนี้ได้จนกว่าจะปิดหน้า'])}),btn('ยกเลิก',()=>settings(),1))}
 
 /* ---------- ฉากเปิดเกม ---------- */
 const CUT=[5.2,4.6,6.4],CUTN=CUT[0]+CUT[1]+CUT[2];let cut=-1,after=null;
