@@ -458,11 +458,11 @@ function fleetTick(dt,z,host){if(!host){if(fleet){fleet.forEach(f=>f.visible=fal
 /* ---------- เพลงและเสียงประกอบ ---------- */
 const vol={music:store.get('music',70),sfx:store.get('sfx',85)};
 let ac=null,mute=false,buses=null,song=null,want=null;const buf={},tracks={};
-const FX={paddle1:'wav',paddle2:'wav',paddle3:'wav',drum:'wav',miss:'wav',steer:'wav',river:'wav',hey:'mp3',cheer:'mp3',right:'mp3',crash:'mp3',gong:'mp3',finish:'mp3'};
+const FX={paddle1:'wav',paddle2:'wav',paddle3:'wav',count:'wav',miss:'wav',steer:'wav',river:'mp3',crickets:'mp3',link:'mp3',dash:'mp3',win:'mp3',hey:'mp3',cheer:'mp3',right:'mp3',crash:'mp3',gong:'mp3',finish:'mp3'};
 const raw=Object.fromEntries(Object.entries(FX).map(([n,e])=>[n,fetch(`audio/${n}.${e}`).then(r=>r.ok?r.arrayBuffer():null).catch(()=>null)]));
 function track(n){if(tracks[n])return tracks[n];const a=new Audio(`audio/${n}.mp3`);a.loop=true;a.preload='auto';const g=ac.createGain();g.gain.value=0;ac.createMediaElementSource(a).connect(g).connect(buses.music);return tracks[n]={a,g}}
 function wakeAudio(){if(!ac){try{ac=new AudioContext}catch(e){return}buses={music:ac.createGain(),sfx:ac.createGain()};const c=ac.createDynamicsCompressor();c.threshold.value=-10;c.ratio.value=6;buses.music.connect(c);buses.sfx.connect(c);c.connect(ac.destination);levels();
-  for(const n in raw)raw[n].then(b=>b&&ac.decodeAudioData(b)).then(b=>{if(b){buf[n]=b;if(n==='river'){const s=ac.createBufferSource(),g=ac.createGain();s.buffer=b;s.loop=true;g.gain.value=.16;s.connect(g).connect(buses.sfx);s.start()}}}).catch(()=>{})}
+  for(const n in raw)raw[n].then(b=>b&&ac.decodeAudioData(b)).then(b=>{if(b){buf[n]=b;if(n==='river'||n==='crickets'){const s=ac.createBufferSource(),g=ac.createGain();s.buffer=b;s.loop=true;s.loopStart=.4;s.loopEnd=24.4;g.gain.value=n==='river'?.34:.05;s.connect(g).connect(buses.sfx);s.start()}}}).catch(()=>{})}
  ac.resume?.();if(want)music(want,true)}
 function levels(){if(!buses)return;const t=ac.currentTime,m=mute?0:vol.music/100*.62;buses.music.gain.setTargetAtTime(room.role==='player'?0:m,t,.05);buses.sfx.gain.setTargetAtTime(mute?0:vol.sfx/100*(room.role==='player'?.6:1),t,.05)}
 function music(n,again){if(want===n&&!again)return;want=n;if(!ac)return;const t=ac.currentTime;for(const k in tracks)if(k!==n){const x=tracks[k];x.g.gain.setTargetAtTime(0,t,.35);clearTimeout(x.k);x.k=setTimeout(()=>{if(want!==k)x.a.pause()},1800)}
@@ -509,21 +509,21 @@ let counted=0;function reset(p){document.body.classList.remove('host');T=p?0:3;p
 function hud(){$('score').textContent=score;$('combo').textContent=combo;$('rank').textContent=room.role?room.rank?room.rank+'/'+room.n:'–':(lead>=0?1:2)+'/2'}
 function stroke(){st=0;for(const s of[-1,1])for(const z of[-5.6,-3.4,-1,4.8])spray(boat.position.x+s*2.3,.2,boat.position.z+z,3,[1,.8,.65],2,3.4)}
 function paddle(){if(!play||over)return;let n=null,d=9;for(const x of notes)if(!x.hit&&Math.abs(x.t-T)<d){d=Math.abs(x.t-T);n=x}
- if(d<.24){n.hit=1;hits++;combo++;best=Math.max(best,combo);score+=d<.11?20:10;lead=Math.min(14,lead+.55);stroke();plunge(d<.11?1:.75);if(combo%11===0)sfx('hey',.6)}else{combo=0;lead-=.4;sfx('miss',.6)}hud()}
+ if(d<.24){n.hit=1;hits++;combo++;best=Math.max(best,combo);score+=d<.11?20:10;lead=Math.min(14,lead+.55);stroke();plunge(d<.11?1:.75);if(combo%11===0){sfx('hey',.6);sfx('dash',.4)}}else{combo=0;lead-=.4;sfx('miss',.6)}hud()}
 function steer(d){if(play&&!over&&Math.abs(lane+d)<2)sfx('steer',.45,.95+Math.random()*.1);if(play&&!over)lane=Math.max(-1,Math.min(1,lane+d))}
 function pass(g,i){g.hit=1;const host=room.role==='host',c=host?g.d.lane:Math.round(bx/LANE),ok=c===g.d.lane;fill[i]=ok;if(host){setTimeout(()=>hostGate(i),1900);return}if(room.role){room.g[i]=ok?1:0;setTimeout(send,30)}const col=ok?[.5,1,.75]:[1,.35,.2];
  g.bs.forEach((b,j)=>{if(j-1===c||j-1===g.d.lane){b.m.material.map=board(g.d.opts[j],j-1===g.d.lane?1:-1);b.b.material.color.set(j-1===g.d.lane?0x50ffb0:0xff4020);b.b.material.opacity=.6}});
  spray(c*LANE,4,g.o.position.z,ok?90:40,col,9,9);
- if(ok){right++;if(play){score+=100;lead=Math.min(14,lead+2.5)}if(play){sfx('right',.75);sfx('hey',.95,1,.16)}}else{lead-=4;shake=1;combo=0;if(play)sfx('crash',.95)}
+ if(ok){right++;if(play){score+=100;lead=Math.min(14,lead+2.5)}if(play){sfx('right',.75);sfx('hey',.95,1,.16);sfx('link',.4,1,.3)}}else{lead-=4;shake=1;combo=0;if(play)sfx('crash',.95)}
  if(play&&room.role!=='host')say(ok?'รับสัมผัสงดงาม':'ชนซุ้ม! ต้องเป็น “'+g.d.word+'”',g.d.why,ok?'#8ff0c4':'#ff9a80',2.2);hud()}
-function finish(){over=true;sfx('finish',.8);sfx('cheer',room.role==='player'?.4:.95,1,.25);if(room.role)return roomFinish();$('ctl').hidden=true;$('end').hidden=false;$('endT').textContent=right===GATES.length?'ครบทุกสัมผัส เข้าเส้นชัยอันดับ '+(lead>=0?1:2):'เข้าเส้นชัยอันดับ '+(lead>=0?1:2);$('endP').textContent=`${score} คะแนน เลือกคำรับสัมผัสถูก ${right} จาก ${GATES.length} ซุ้ม พายตรงจังหวะ ${hits} จาก ${notes.length} คำ`}
+function finish(){over=true;sfx(lead>=0&&room.role!=='player'?'win':'finish',.8);sfx('cheer',room.role==='player'?.4:.95,1,.25);if(room.role)return roomFinish();$('ctl').hidden=true;$('end').hidden=false;$('endT').textContent=right===GATES.length?'ครบทุกสัมผัส เข้าเส้นชัยอันดับ '+(lead>=0?1:2):'เข้าเส้นชัยอันดับ '+(lead>=0?1:2);$('endP').textContent=`${score} คะแนน เลือกคำรับสัมผัสถูก ${right} จาก ${GATES.length} ซุ้ม พายตรงจังหวะ ${hits} จาก ${notes.length} คำ`}
 
 /* ---------- วนเฟรม ---------- */
 const comp=new EffectComposer(renderer);comp.addPass(new RenderPass(scene,cam));const bloom=new UnrealBloomPass(new THREE.Vector2(256,256),.42,.55,.95);comp.addPass(bloom);comp.addPass(new OutputPass);
 let hi=true,baseFov=54;function size(){const w=innerWidth,h=innerHeight,r=Math.min(devicePixelRatio,hi?1.75:1);renderer.setPixelRatio(r);renderer.setSize(w,h,false);comp.setPixelRatio(r);comp.setSize(w,h);cam.aspect=w/h;cam.fov=baseFov=cam.aspect<.8?74:cam.aspect<1.2?64:54;cam.updateProjectionMatrix();linkKey=''}
 addEventListener('resize',size);
 let time=0;
-function step(dt){time+=dt;if(room.role&&play&&!over)T=(net.now()-room.startAt)/1000;else T+=dt*(over?.6:1);if(play&&!over){syncTide();const c=Math.floor((T-notes[0].t)/BEAT)+5;if(c>counted&&c>0&&c<5){counted=c;sfx(c===1?'gong':'drum',c===1?.6:.8);if(room.role!=='host')say(String(5-c),'','#ffd27a',.7)}}if(room.role)roomTick(dt);const host=room.role==='host'&&play;if(!room.role&&!play&&!$('room').hidden&&T>END-1.2)T=3;const fr=host||cut>=CUT[0];
+function step(dt){time+=dt;if(room.role&&play&&!over)T=(net.now()-room.startAt)/1000;else T+=dt*(over?.6:1);if(play&&!over){syncTide();const c=Math.floor((T-notes[0].t)/BEAT)+5;if(c>counted&&c>0&&c<5){counted=c;sfx(c===1?'gong':'count',c===1?.6:.8);if(room.role!=='host')say(String(5-c),'','#ffd27a',.7)}}if(room.role)roomTick(dt);const host=room.role==='host'&&play;if(!room.role&&!play&&!$('room').hidden&&T>END-1.2)T=3;const fr=host||cut>=CUT[0];
  if(!play){const g=GATES.find(g=>g.t>T-.3);lane=g&&g.t-T<4.5?g.lane:0;if(T>END-1)reset(false)}else if(!over&&T>END)finish();
  for(let i=0;i<notes.length;i++){const n=notes[i];if(!n.rung&&T>=n.t){n.rung=1;if(host)plunge(.55);if(!play)stroke()}
   if(play&&!host&&!n.hit&&T>n.t+.26){n.hit=2;combo=0;lead-=.3;hud()}
