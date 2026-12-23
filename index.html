@@ -33,7 +33,7 @@ button.q{background:rgba(42,18,48,.72);color:var(--cream)}
 .wak span.blank{opacity:1;color:transparent;box-shadow:inset 0 0 0 2px var(--gold);background:none}
 .wak span.ok{opacity:1;color:var(--mint)}.wak span.bad{opacity:1;color:var(--coral)}
 #verse svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
-#msg{position:fixed;bottom:150px;left:50%;transform:translateX(-50%);background:rgba(42,18,48,.84);border-radius:16px;padding:8px 20px 10px;text-align:center;font:400 clamp(21px,3.6vw,32px)/1.3 Chonburi,Loma,serif;width:max-content;max-width:calc(100vw - 32px);pointer-events:none;opacity:0;transition:opacity .25s}
+#msg{position:fixed;bottom:190px;left:50%;transform:translateX(-50%);background:rgba(42,18,48,.84);border-radius:16px;padding:8px 20px 10px;text-align:center;font:400 clamp(21px,3.6vw,32px)/1.3 Chonburi,Loma,serif;width:max-content;max-width:calc(100vw - 32px);pointer-events:none;opacity:0;transition:opacity .25s}
 #msg small{display:block;font:500 clamp(15px,2.3vw,19px)/1.5 K2D,Loma,sans-serif}
 #msg.on{opacity:1}
 @media(max-width:560px){#stat{gap:7px;padding:8px 9px;font-size:12px;white-space:nowrap}#stat b{font-size:17px}#btns{gap:6px}#btns button{font-size:13px;padding:0 8px;white-space:nowrap}#btns span{display:none}#btns button::before{content:attr(data-k)}}
@@ -46,7 +46,13 @@ button.q{background:rgba(42,18,48,.72);color:var(--cream)}
 <style>
 #ctl{position:fixed;inset:auto 0 0;padding:0 16px 18px;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:14px;align-items:end}
 #ctl .steer{width:72px;height:72px;border-radius:50%;padding:0;font-size:15px}
-#row{justify-self:center;width:min(100%,520px);display:grid;gap:8px}
+#fx{position:absolute;left:44px;top:25px;width:0;height:0;pointer-events:none}#fx div{position:absolute;color:var(--c)}
+#fx b{position:absolute;bottom:26px;left:0;white-space:nowrap;font:400 23px/1.3 Chonburi,Loma,serif;text-shadow:0 2px 6px #2a1230,0 0 3px #2a1230;animation:jt .7s cubic-bezier(.2,.8,.3,1) both}#fx b small{font:700 15px K2D,Loma,sans-serif;margin-left:5px}
+#fx u{position:absolute;left:-21px;top:-21px;width:42px;height:42px;border-radius:50%;border:3px solid;animation:jr .45s ease-out both}#fx i{position:absolute;left:-4px;top:-4px;width:8px;height:8px;border-radius:50%;background:currentColor;box-shadow:0 0 6px currentColor;animation:js .6s cubic-bezier(.2,.6,.4,1) both}
+@keyframes jt{0%{opacity:0;transform:translate(-50%,10px) scale(.6)}22%{opacity:1;transform:translate(-50%,-3px) scale(1.14)}40%,70%{opacity:1;transform:translate(-50%,-4px) scale(1)}100%{opacity:0;transform:translate(-50%,-16px) scale(1)}}
+@keyframes jr{from{opacity:.95;transform:scale(.8)}to{opacity:0;transform:scale(var(--k))}}@keyframes js{from{opacity:1;transform:rotate(var(--a)) translateX(16px)}60%{opacity:1}to{opacity:0;transform:rotate(var(--a)) translateX(var(--d)) scale(.3)}}
+@media (prefers-reduced-motion:reduce){#fx u,#fx i{display:none}#fx b{transform:translateX(-50%)}}
+#row{position:relative;justify-self:center;width:min(100%,520px);display:grid;gap:8px}
 #rt{display:grid;gap:10px;justify-items:center}
 #B{--g:0%;width:68px;height:68px;border-radius:50%;padding:0;background:conic-gradient(var(--gold) var(--g),rgba(42,18,48,.72) 0)}#B span{display:grid;place-items:center;width:54px;height:54px;margin:auto;border-radius:50%;background:#3a1a42;color:var(--cream);font-size:15px}
 #B.full span{background:var(--gold);color:var(--plum)}#B.full{animation:puls 1s ease-in-out infinite}#B.fly span{background:#ff9a3c;color:var(--plum)}@keyframes puls{50%{box-shadow:0 0 0 9px rgba(255,210,122,.3)}}
@@ -61,7 +67,7 @@ body.boss #msg{bottom:210px}
 @media(max-width:560px){#tl{grid-template-columns:repeat(3,1fr)}#msg{bottom:196px}body.boss #msg{bottom:290px}}
 @media(max-width:760px){body.host #hpb{top:66px}body.host #msg{bottom:240px}}
 #track{position:relative;height:50px;border-radius:25px;background:rgba(42,18,48,.76);overflow:hidden}
-#track::before{content:"";position:absolute;left:44px;top:4px;width:42px;height:42px;margin-left:-21px;border-radius:50%;box-shadow:inset 0 0 0 3px var(--gold)}
+#track::before{content:"";position:absolute;left:44px;top:4px;width:42px;height:42px;margin-left:-21px;border-radius:50%;box-shadow:inset 0 0 0 3px var(--gold);background:radial-gradient(circle,rgba(255,210,122,.55) 0 5px,rgba(255,210,122,.14) 6px 100%)}
 #track b{position:absolute;left:44px;top:50%;font-size:18px;line-height:1;white-space:nowrap}
 #row button{width:100%;min-height:54px;font-size:20px}
 #intro,#end{position:fixed;inset:auto 0 0;padding:90px 20px 26px;text-align:center;background:linear-gradient(transparent,rgba(42,18,48,.92) 45%)}
@@ -108,7 +114,7 @@ body.host #verse{left:12px;transform:none;top:76px}body.host #stat{visibility:hi
 @media(max-width:700px){#cut .c1{bottom:25vh}}
 body.cut #top,body.cut #verse,body.cut #intro,body.cut #ctl{visibility:hidden}
 </style>
-<div id="ctl" hidden><button class="q steer" id="L">ซ้าย</button><div id="row"><div id="track" aria-hidden="true"></div><button id="P">พาย</button></div><div id="rt"><button class="q" id="B" aria-label="เรือเหาะ (ปุ่ม Shift)" disabled><span>เหาะ</span></button><button class="q steer" id="R">ขวา</button></div></div>
+<div id="ctl" hidden><button class="q steer" id="L">ซ้าย</button><div id="row"><div id="track" aria-hidden="true"></div><div id="fx" aria-hidden="true"></div><button id="P">พาย</button></div><div id="rt"><button class="q" id="B" aria-label="เรือเหาะ (ปุ่ม Shift)" disabled><span>เหาะ</span></button><button class="q steer" id="R">ขวา</button></div></div>
 <div id="hpb" hidden><div><span>พญานาค</span><span id="hpt" role="timer"></span></div><i></i></div>
 <div id="bz" hidden><p>แตะคำเรียงให้เป็นวรรคที่ถูกต้อง</p><div id="sl"></div><div id="tl"></div></div>
 <div id="intro"><h1>เห่เรือยานี</h1><p id="hint">กดพายเมื่อคำเข้าวงแหวน แล้วบังคับเรือลอดซุ้มที่คำรับสัมผัสถูก<br>พายแม่นจนปุ่มเหาะเต็ม กดเพื่อรับคะแนน ×2<br>คอมพิวเตอร์ใช้ปุ่ม ← → Space และ Shift</p><button id="go" disabled>กำลังโหลดภาพ</button><button id="multi" class="q" disabled>แข่งทั้งห้อง</button><button id="cfg" class="q" disabled>ตั้งค่า</button><p id="credit">พัฒนาโดย ครูนนทพัทธ์ หิรัญเรือง</p></div>
@@ -540,8 +546,12 @@ function takeoff(){if(!play||over||boss||T>=END||gauge<1||flying())return;gauge=
 function reset(p){document.body.classList.remove('host');bossClear();bossOn=p&&(room.role==='player'?!!POEM.boss:bossSet());warned=streak=gauge=0;flyEnd=-9;shuffleGates(room.role&&room.startAt?room.startAt:Date.now());T=p?0:3;play=p;over=false;lane=0;lead=0;rz=0;score=combo=best=right=hits=0;notes.forEach(n=>{n.hit=0;n.rung=0});counted=0;music(p?'tide':'lobby');for(const k in fill)delete fill[k];linkKey='';shown=-1;buildGates();$('intro').hidden=p;$('ctl').hidden=!p;$('end').hidden=true;$('again').textContent='พายอีกครั้ง';$('top').style.visibility=p?'visible':'hidden';msgT=0;$('msg').classList.remove('on');hud()}
 function hud(){$('score').textContent=score;$('combo').textContent=combo;$('mult').textContent='×'+Math.min(3,streak+1)*times();{const b=$('B'),f=flying();b.style.setProperty('--g',(f?100:gauge*100)+'%');b.disabled=gauge<1||f;b.className='q'+(f?' fly':gauge>=1?' full':'');b.firstChild.textContent=f?'×2':'เหาะ'}$('rank').textContent=room.role?room.rank?room.rank+'/'+room.n:'–':(lead>=0?1:2)+'/2'}
 function stroke(){st=0;for(const s of[-1,1])for(const z of[-5.6,-3.4,-1,4.8])spray(boat.position.x+s*2.3,.2,boat.position.z+z,fly>.3?(hi?9:5):3,[1,.8,.65],2+fly*3,3.4+fly*3)}
+// ความแม่นวัดจากระยะห่างกึ่งกลางวงแหวน (วินาที) : ขอบวงแหวนอยู่ราว ๐.๒
+const JUDGE=[[.05,10,'เยี่ยมยอด!','#ffe08a',12,46,1.9],[.1,8,'ดีมาก!','#8ff0c4',9,38,1.65],[.16,5,'ดี!','#9fd8ff',6,31,1.45],[.24,2,'เกือบไป!','#ffb08a',4,26,1.25]],MISS=[9,0,'พลาด!','#ff7d62',0,0,1.1];
+const judge=d=>JUDGE.find(j=>d<j[0])||MISS;
+function burst([,,t,c,n,r,k],p){const o=el('div');o.style.setProperty('--c',c);o.style.setProperty('--k',k);const b=el('b',{textContent:t});if(p)b.append(el('small',{textContent:'+'+p}));o.append(el('u'),b);for(let i=0;i<n;i++){const s=el('i');s.style.setProperty('--a',i/n*360+(i%2?8:-8)+'deg');s.style.setProperty('--d',r*(i%2?1:.75)+'px');o.append(s)}const f=$('fx');f.querySelectorAll('b').forEach(x=>x.remove());while(f.children.length>2)f.firstChild.remove();f.append(o);setTimeout(()=>o.remove(),720)}
 function paddle(){if(!play||over||boss)return;let n=null,d=9;for(const x of notes)if(!x.hit&&Math.abs(x.t-T)<d){d=Math.abs(x.t-T);n=x}
- if(d<.24){n.hit=1;hits++;combo++;best=Math.max(best,combo);score+=(d<.11?10:5)*times();charge(1/16);lead=Math.min(14,lead+.55);stroke();plunge(d<.11?1:.75);if(combo%11===0){sfx('hey',.6);sfx('dash',.4)}}else{combo=0;lead-=.4;charge(-.03);sfx('miss',.6)}hud()}
+ if(d<.24){n.hit=1;hits++;combo++;best=Math.max(best,combo);{const j=judge(d),p=j[1]*times();score+=p;burst(j,p)}charge(1/16);lead=Math.min(14,lead+.55);stroke();plunge(d<.05?1:d<.16?.8:.6);if(combo%11===0){sfx('hey',.6);sfx('dash',.4)}}else{combo=0;lead-=.4;charge(-.03);sfx('miss',.6);burst(MISS,0)}hud()}
 function steer(d){if(boss)return;if(play&&!over&&Math.abs(lane+d)<2)sfx('steer',.45,.95+Math.random()*.1);if(play&&!over)lane=Math.max(-1,Math.min(1,lane+d))}
 function pass(g,i){g.hit=1;const host=room.role==='host',c=host?g.d.lane:Math.round(bx/LANE),ok=c===g.d.lane;fill[i]=ok;if(host){setTimeout(()=>hostGate(i),1900);return}if(room.role){room.g[i]=ok?1:0;setTimeout(send,30)}const col=ok?[.5,1,.75]:[1,.35,.2];
  g.bs.forEach((b,j)=>{if(j-1===c||j-1===g.d.lane){b.m.material.map=board(g.d.opts[j],j-1===g.d.lane?1:-1);b.b.material.color.set(j-1===g.d.lane?0x50ffb0:0xff4020);b.b.material.opacity=.6}});
