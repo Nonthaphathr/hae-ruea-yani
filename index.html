@@ -456,7 +456,7 @@ async function joinRoom(c,n){let id='';try{id=sessionStorage.getItem('yani-id')|
  const wait=t=>card(el('h2',{textContent:t}),el('p',{textContent:`เรือ “${n}” ห้อง ${c}`}),btn('ออกจากห้อง',()=>{net.set(`rooms/${c}/p/${id}`,null);leave()},1));wait('รอครูปล่อยเรือ');
  room.off.push(net.on(`rooms/${c}/b`,b=>{if(!b)return;room.bb=b;bossNet();const i=b.o.findIndex(x=>x.i===id);room.board=b.o;room.n=b.o.length;room.rank=i+1;hud();if(over)playerEnd()}),
   net.on(`rooms/${c}/s`,s=>{if(!s){if(room.role){leave();$('hint').textContent='ครูปิดห้องแล้ว'}return}
-   if(s.phase==='play'&&s.startAt!==room.startAt){let q;try{q=JSON.parse(s.poem)}catch(e){}if(q&&!checkPoem(q).length)setPoem(q);if(net.now()>s.startAt+END*1000)return;room.startAt=s.startAt;room.phase='play';room.g={};room.rank=0;$('room').hidden=true;reset(true);send();say('เตรียมพาย','แข่งกับเพื่อนทั้งห้อง','#ffd27a',3.6)}
+   if(s.phase==='play'&&s.startAt!==room.startAt){let q;try{q=JSON.parse(s.poem)}catch(e){}if(q&&!checkPoem(q).length)setPoem(q);if(net.now()>s.startAt+END*1000)return;makeGhosts();room.startAt=s.startAt;room.phase='play';room.g={};room.rank=0;$('room').hidden=true;reset(true);send();say('เตรียมพาย','แข่งกับเพื่อนทั้งห้อง','#ffd27a',3.6)}
    else if(s.phase==='lobby'&&room.phase!=='lobby'){room.phase='lobby';reset(false);$('intro').hidden=true;wait('รอครูปล่อยเรือ')}}))}
 const EVERY=()=>net?.live?3.4:1.2;let sendT=0,sent='';
 function send(){const v={n:room.name,s:score,h:hits,g:room.g,r:room.startAt},j=JSON.stringify(v);if(j!==sent){sent=j;sendT=EVERY();net.set(`rooms/${room.code}/p/${room.id}`,v).catch(()=>{sent=''})}}
@@ -472,8 +472,9 @@ function roomTick(dt){sendT-=dt;if(sendT>0||!play)return;sendT=EVERY();
  else if(!over){const p=ranked();pushBoard(p);$('lead').replaceChildren(el('h3',{textContent:'อันดับสด'}),...p.slice(0,8).map((x,i)=>el('div',{},el('b',{textContent:i+1}),el('span',{textContent:x.n}),el('b',{textContent:x.s}))))}}
 // กองเรือบนจอหน้าห้อง : วาดแบบ instancing จึงรับได้ถึง 40 ลำ
 const NF=40;let fleet=null;const tags=new Map();
-function makeFleet(){const by=new Map();boat.updateMatrixWorld(true);const inv=boat.matrixWorld.clone().invert();boat.traverse(m=>{if(!m.isMesh)return;const g=(m.geometry.index?m.geometry.toNonIndexed():m.geometry.clone()).applyMatrix4(new THREE.Matrix4().multiplyMatrices(inv,m.matrixWorld));if(!by.has(m.material))by.set(m.material,[]);by.get(m.material).push(g)});
- fleet=[...by].map(([m,g])=>{const f=new THREE.InstancedMesh(mergeGeometries(g),m.clone(),NF);f.frustumCulled=false;f.count=0;scene.add(f);return f});
+function hull(){const by=new Map();boat.updateMatrixWorld(true);const inv=boat.matrixWorld.clone().invert();boat.traverse(m=>{if(!m.isMesh)return;const g=(m.geometry.index?m.geometry.toNonIndexed():m.geometry.clone()).applyMatrix4(new THREE.Matrix4().multiplyMatrices(inv,m.matrixWorld));if(!by.has(m.material))by.set(m.material,[]);by.get(m.material).push(g)});
+ return[...by].map(([m,g])=>[m,mergeGeometries(g)])}
+function makeFleet(){fleet=hull().map(([m,g])=>{const f=new THREE.InstancedMesh(g,m.clone(),NF);f.frustumCulled=false;f.count=0;scene.add(f);return f});
  fleet.wake=new THREE.InstancedMesh(new THREE.PlaneGeometry(8,22).rotateX(-Math.PI/2),w1.material,NF);fleet.wake.frustumCulled=false;scene.add(fleet.wake)}
 function tag(n,i){const c=el('canvas',{width:420,height:96}),x=c.getContext('2d');x.fillStyle='rgba(36,20,52,.88)';x.beginPath();x.roundRect(2,2,416,92,26);x.fill();x.fillStyle=i<3?'#ffd27a':'#fff3dc';x.font='700 50px K2D,Loma,sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText(`${i+1}  ${n}`,210,50,390);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t}
 function fleetTick(dt,z,host){if(!host){if(fleet){fleet.forEach(f=>f.visible=false);fleet.wake.visible=false;tags.forEach(t=>t.s.visible=false)}return}
@@ -609,6 +610,27 @@ function nagaTick(dt,z,host){if(!nagaOK)return;if(nagaOK>1){nagaOK--;naga.visibl
  const k=roar*2;NU.w.value.set((1-Math.min(1,k))*(1-hurt),(k<1?k:2-k)*(1-hurt),Math.max(0,k-1)*(1-hurt),hurt);NU.tm.value=calm?0:time;NU.lean.value=lean;NU.fl.value=flash;
  const Z=z-(host?27:29);naga.position.set(0,NH/2-NH*.0865-.35-(1-ny)*NH,Z);
  if(ny>.03&&Math.random()<dt*(hi?26:10))spray([-14,-11,-8,-4,0,3,8,13][Math.random()*8|0]+Math.random()*2,.05,Z+.5,3,[.8,.72,.66],2.2,1.6);if(Math.abs(nv)>.25&&Math.random()<dt*50)spray((Math.random()-.5)*30,.2,Z+1,hi?6:3,[1,.86,.72],7,8)}
+// เรือเพื่อนในห้องจากมุมผู้เล่น : สองอันดับที่นำอยู่เป็นเรือโปร่งแสงข้างหน้า ส่วนลำที่ตามมาติด ๆ เห็นหัวเรือโผล่ข้างเรือ
+// ยอดหัวเรือโปร่งแสงสูง ๕.๒ ต่ำกว่าขอบล่างป้ายคำ (๕.๖) และต่ำกว่ากล้อง จึงบังป้ายไม่ได้ ชั้น ๑ ทำให้น้ำไม่ต้องสะท้อนซ้ำ
+const GS=.74,GO=.62;let ghosts=null;cam.layers.enable(1);
+const chase={id:'',k:0,x:15.4,z:6,key:'',s:new THREE.Sprite(new THREE.SpriteMaterial({transparent:true,depthTest:false,fog:false}))};chase.s.visible=false;chase.s.renderOrder=4;chase.s.layers.set(1);scene.add(chase.s);
+const setTag=(o,q,r)=>{const k=r+q.n;if(o.key===k)return;o.key=k;o.s.material.map?.dispose();o.s.material.map=tag(q.n,r-1);o.s.material.needsUpdate=true};
+function makeGhosts(){if(ghosts)return;const parts=hull(),all=mergeGeometries(parts.map(([,g])=>{const q=new THREE.BufferGeometry();q.setAttribute('position',g.attributes.position);return q})),pre=new THREE.MeshBasicMaterial({colorWrite:false,polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:1});pre.transparent=true;
+ ghosts=[0,1].map(()=>{const o=new THREE.Group(),d=new THREE.Mesh(all,pre),mats=[],w=new THREE.Mesh(new THREE.PlaneGeometry(8,22).rotateX(-Math.PI/2),w1.material.clone());d.renderOrder=1;w.position.set(0,.1,16);o.add(d,w);
+  for(const[m,g]of parts){const c=m.clone();c.transparent=true;c.depthWrite=false;c.userData.gold=m.map===TX.gold;const e=new THREE.Mesh(g,c);e.renderOrder=2;o.add(e);mats.push(c)}
+  const s=new THREE.Sprite(new THREE.SpriteMaterial({transparent:true,depthWrite:false,fog:false}));s.renderOrder=3;s.scale.set(4.6,1.05,1);scene.add(o,s);for(const q of[...o.children,s])q.layers.set(1);o.scale.setScalar(GS);return{o,s,w,mats,id:'',a:0,x:0,z:-30,key:'',warm:3}})}
+function mates(dt,z,host){rival.scale.setScalar(room.role==='player'?.78:.92);const on=room.role==='player'&&play&&room.rank>0,b=room.board,me=on?b.findIndex(q=>q.i===room.id):-1,up=me<0||boss?[]:[1,2].filter(k=>b[me-k]).map(k=>({q:b[me-k],r:me+1-k,k})),e=v=>1-Math.exp(-dt*v);
+ if(ghosts)ghosts.forEach((g,j)=>{let t=up.find(u=>u.q.i===g.id);if(!t&&g.a<.02){t=up.find(u=>!ghosts.some(h=>h.id===u.q.i));g.id=t?t.q.i:'';if(t){g.x=t.k===1?-LANE:LANE;g.z=t.k===1?-30:-46;const h=Math.imul(g.id.charCodeAt(1)*31+g.id.charCodeAt(2),7919)>>>0;g.mats.forEach(m=>m.userData.gold&&m.color.setHSL((h%360)/360,.45,.78))}}
+  // ยิ่งคะแนนห่าง เรือยิ่งอยู่ไกล
+  if(t){const gap=Math.max(0,t.q.s-score);g.x+=((t.k===1?-LANE:LANE)-g.x)*e(1.1);g.z+=((t.k===1?-20:-34)-Math.min(7,gap/100)-g.z)*e(1.1);setTag(g,t.q,t.r)}else g.z+=dt*5;
+  g.a+=((t?1:0)-g.a)*e(2.6);const v=!host&&(g.a>.01||g.warm>0);if(g.warm>0&&play)g.warm--;g.o.visible=v;g.s.visible=v&&!!g.s.material.map;if(!v)return;
+  g.o.position.set(g.x,Math.sin(time*1.7+j*2)*.05,z+g.z+Math.sin(ph-j)*.25);g.o.rotation.set(Math.sin(ph-j)*.012,0,Math.sin(time*1.1+j)*.02);g.mats.forEach(m=>m.opacity=g.a*GO);g.w.material.opacity=g.a*.5;g.s.material.opacity=g.a*.85;g.s.position.set(g.x,4.6,z+g.z+8)});
+ if(room.role!=='player'||!play){chase.k=0;chase.id='';chase.s.visible=false;return}
+ const n=me>=0?b[me+1]:null;if(chase.k<.03)chase.id=n?n.i:'';const same=n&&n.i===chase.id;chase.k+=((same?1:0)-chase.k)*e(same?1.6:2.6);
+ if(same){chase.z+=(3+Math.min(6,Math.max(0,score-n.s)/80)-chase.z)*e(1.1);setTag(chase,n,me+2)}
+ const oz=cam.aspect<.8?22:18,dz=chase.z+(1-chase.k)*34,k=Math.tan(baseFov*Math.PI/360)*cam.aspect;chase.x=Math.max(bx+6.2,Math.min(15.4,bx*.62+k*(oz+9-chase.z)*.8));
+ rival.visible=w2.visible=chase.k>.02;rival.position.x=w2.position.x=chase.x;rival.position.z=z+dz-Math.sin(ph-1.9)*.32;w2.position.z=rival.position.z+16;
+ chase.s.visible=rival.visible&&chase.k>.5&&!boss;chase.s.material.opacity=Math.max(0,chase.k*2-1);chase.s.scale.set(3.6,.82,1);chase.s.position.set(Math.min(chase.x,bx*.62+k*(oz+4-dz)-2),4.9,z+dz-4)}
 // แสงท้ายเรือเหาะ
 const trail=new THREE.Mesh(new THREE.PlaneGeometry(6,30).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({map:wakeT,color:new THREE.Color(3,1.6,.45),transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,fog:false})),halo=new THREE.Sprite(new THREE.SpriteMaterial({map:dot,color:new THREE.Color(2.2,1.1,.35),transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,fog:false}));halo.scale.setScalar(7);trail.visible=halo.visible=false;scene.add(trail,halo);
 
@@ -636,7 +658,7 @@ function step(dt){time+=dt;if(room.role&&play&&!over)T=(net.now()-room.startAt)/
  boat.position.set(bx,bob+Math.max(0,sv)*.018,z-sx);boat.rotation.set(Math.sin(time*1.3)*.01-pit,-bv*.018,-ba*.0022-bv*.004+Math.sin(time*1.1)*.013);boat.userData.row(ph,.72+eff*.4+fly*.4);
  trail.visible=halo.visible=!host&&fly>0;if(fly){trail.position.set(bx,.16,z+19-sx);trail.material.opacity=fly*.9;halo.position.set(bx,1.5,z+9.5-sx);halo.material.opacity=fly*(.8+(calm?0:Math.sin(time*9)*.12));if(!host&&Math.random()<dt*(hi?26:12))spray(bx+(Math.random()-.5)*2,.2,z+10-sx,3,[1,.72,.35],3,3)}lamp.intensity=42+fly*50;
  boat.visible=rival.visible=w1.visible=w2.visible=!host;fleetTick(dt,z,host);rival.position.set(15.4,Math.sin(time*1.6+1)*.07,z-3+rz*1.4-Math.sin(ph-1.9)*.32);rival.rotation.z=Math.sin(time*1.2)*.02;rival.userData.row(ph-.35,.95);
- w1.position.set(bx,.08,z+17-sx);w1.scale.set(.85+eff*.3,1,1);w2.position.set(15.4,.08,rival.position.z+16);lamp.position.set(bx,4.2,z-5);
+ w1.position.set(bx,.08,z+17-sx);w1.scale.set(.85+eff*.3,1,1);w2.position.set(15.4,.08,rival.position.z+16);mates(dt,z,host);lamp.position.set(bx,4.2,z-5);
  const o=cam.aspect<.8?22:18;cam.position.set(bx*.62+(calm?0:Math.sin(time*.4)*.4)+(Math.random()-.5)*shake*.6,cam.aspect<.8?8.2:7,z+o-cz*.45);cam.lookAt(bx*.7,cam.aspect<.8?4.6:4.4,z-16);{const f=baseFov+Math.min(3.2,fk*1.15)+fly*8;if(Math.abs(cam.fov-f)>.01){cam.fov=f;cam.updateProjectionMatrix()}}
  nagaTick(dt,z,host);
  if(host&&boss?.cam){const w=cam.aspect<1?1.35:1;cam.position.set(calm?3:3+Math.sin(time*.2)*1.5,14*w,z+38*w);cam.lookAt(0,6.5,z-24)}
@@ -660,5 +682,5 @@ for(const[i,f]of[['L',()=>steer(-1)],['R',()=>steer(1)],['P',paddle],['B',takeof
 addEventListener('keydown',e=>{if(!play||over)return;if(boss){const n=/^(?:Digit|Numpad)([1-6])$/.exec(e.code);if(n&&!e.repeat){tapWord(n[1]-1);e.preventDefault()}return}if(e.key==='Shift'){if(!e.repeat)takeoff();return}if(e.code==='ArrowLeft'||e.code==='KeyA')steer(-1);else if(e.code==='ArrowRight'||e.code==='KeyD')steer(1);else if(e.code==='Space'){if(!e.repeat)paddle()}else return;e.preventDefault()});
 await Promise.race([Promise.all([document.fonts.load('60px Chonburi','ก'),document.fonts.load('700 20px K2D','ก')]).catch(()=>{}),new Promise(r=>setTimeout(r,3500))]);
 size();reset(false);loadNaga();requestAnimationFrame(loop);{const m=/^#r(\d{4})$/.exec(location.hash),next=m?()=>online(()=>joinForm(m[1])):null;$('skip').onclick=endCut;if(calm){$('veil').style.opacity=0;music('lobby');next?.()}else{draw();startCut(next)}}
-window.game={takeoff,tapWord,get boss(){return boss},get fly(){return{gauge,fly,streak,on:flying()}},get gates(){return GATES},motion:()=>[T,sx,sv,bx,pit],room,setPoem,readPoemFile,get cut(){return cut},get net(){return net},renderer,setHi,fleetInfo:()=>fleet.map(f=>f.geometry.attributes.position.count/3),step,draw,start,steer,paddle,get notes(){return notes},END:()=>END,get T(){return T},get state(){return{score,combo,right,hits,over,lead}}};
+window.game={takeoff,tapWord,get boss(){return boss},get fly(){return{gauge,fly,streak,on:flying()}},get gates(){return GATES},motion:()=>[T,sx,sv,bx,pit],room,setPoem,readPoemFile,get cut(){return cut},get net(){return net},mates:()=>({chase,ghosts}),renderer,setHi,fleetInfo:()=>fleet.map(f=>f.geometry.attributes.position.count/3),step,draw,start,steer,paddle,get notes(){return notes},END:()=>END,get T(){return T},get state(){return{score,combo,right,hits,over,lead}}};
 </script></body></html>
