@@ -54,6 +54,7 @@ button.q{background:rgba(42,18,48,.72);color:var(--cream)}
 @media (prefers-reduced-motion:reduce){#fx u,#fx i{display:none}#fx b{transform:translateX(-50%)}}
 #row{position:relative;justify-self:center;width:min(100%,520px);display:grid;gap:8px}
 #rt{display:grid;gap:10px;justify-items:center}
+#P.jam{background:#5a4a5e;color:#cdbfcb;filter:none;animation:none}
 #B{--g:0%;width:68px;height:68px;border-radius:50%;padding:0;background:conic-gradient(var(--gold) var(--g),rgba(42,18,48,.72) 0)}#B span{display:grid;place-items:center;width:54px;height:54px;margin:auto;border-radius:50%;background:#3a1a42;color:var(--cream);font-size:15px}
 #B.full span{background:var(--gold);color:var(--plum)}#B.full{animation:puls 1s ease-in-out infinite}#B.fly span{background:#ff9a3c;color:var(--plum)}@keyframes puls{50%{box-shadow:0 0 0 9px rgba(255,210,122,.3)}}
 body.boss #verse,body.boss #ctl{display:none}
@@ -540,19 +541,21 @@ function cutCam(dt,z){cut+=dt;if(cut>=CUTN){endCut();return}
 /* ---------- เกม ---------- */
 let T=0,play=false,over=false,lane=0,bx=0,lead=2,rz=2,score=0,combo=0,best=0,right=0,hits=0,push=0,shake=0,msgT=0,ph=0,st=9,sx=0,sv=0,sa=0,bv=0,ba=0,rv=0,eff=.5,pit=0,pv1=0,cz=0,fk=0,calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
 function say(a,b,c,t=1.9){const m=$('msg');m.textContent=a;m.style.color=c;if(b){const s=document.createElement('small');s.textContent=b;s.style.color='#fff3dc';m.append(s)}m.classList.add('on');msgT=t}
+// กดนอกวงแหวนแล้วพายค้าง ถ้ายังกดซ้ำจะค้างต่อจนกว่าจะหยุดมือ (กันกดรัว)
+const JAM=.6;let jam=-9;const jamUI=()=>{const v=play&&!over&&!boss&&T<jam,b=$('P');if(b.classList.contains('jam')!==v){b.classList.toggle('jam',v);b.textContent=v?'หยุดมือก่อน':'พาย'}};
 let counted=0,warned=0,streak=0,gauge=0,flyEnd=-9,fly=0;
 const flying=()=>T<flyEnd&&!over,times=()=>flying()?2:1;
 function charge(v){if(v<0||!flying())gauge=Math.max(0,Math.min(1,gauge+v))}
 function takeoff(){if(!play||over||boss||T>=END||gauge<1||flying())return;gauge=0;flyEnd=T+8*BEAT;lead=Math.min(14,lead+3);sfx('dash',.9);sfx('hey',.9,1,.08);say('เรือเหาะ คะแนน ×2','','#ffd27a',1.4);hud()}
-function reset(p){document.body.classList.remove('host');bossClear();bossOn=p&&(room.role==='player'?!!POEM.boss:bossSet());warned=streak=gauge=0;flyEnd=-9;shuffleGates(room.role&&room.startAt?room.startAt:Date.now());T=p?0:3;play=p;over=false;lane=0;lead=0;rz=0;score=combo=best=right=hits=0;notes.forEach(n=>{n.hit=0;n.rung=0});counted=0;music(p?'tide':'lobby');for(const k in fill)delete fill[k];linkKey='';shown=-1;buildGates();$('intro').hidden=p;$('ctl').hidden=!p;$('end').hidden=true;$('again').textContent='พายอีกครั้ง';$('top').style.visibility=p?'visible':'hidden';msgT=0;$('msg').classList.remove('on');hud()}
+function reset(p){jam=-9;document.body.classList.remove('host');bossClear();bossOn=p&&(room.role==='player'?!!POEM.boss:bossSet());warned=streak=gauge=0;flyEnd=-9;shuffleGates(room.role&&room.startAt?room.startAt:Date.now());T=p?0:3;play=p;over=false;lane=0;lead=0;rz=0;score=combo=best=right=hits=0;notes.forEach(n=>{n.hit=0;n.rung=0});counted=0;music(p?'tide':'lobby');for(const k in fill)delete fill[k];linkKey='';shown=-1;buildGates();$('intro').hidden=p;$('ctl').hidden=!p;$('end').hidden=true;$('again').textContent='พายอีกครั้ง';$('top').style.visibility=p?'visible':'hidden';msgT=0;$('msg').classList.remove('on');hud()}
 function hud(){$('score').textContent=score;$('combo').textContent=combo;$('mult').textContent='×'+Math.min(3,streak+1)*times();{const b=$('B'),f=flying();b.style.setProperty('--g',(f?100:gauge*100)+'%');b.disabled=gauge<1||f;b.className='q'+(f?' fly':gauge>=1?' full':'');b.firstChild.textContent=f?'×2':'เหาะ'}$('rank').textContent=room.role?room.rank?room.rank+'/'+room.n:'–':(lead>=0?1:2)+'/2'}
 function stroke(){st=0;for(const s of[-1,1])for(const z of[-5.6,-3.4,-1,4.8])spray(boat.position.x+s*2.3,.2,boat.position.z+z,fly>.3?(hi?9:5):3,[1,.8,.65],2+fly*3,3.4+fly*3)}
 // ความแม่นวัดจากระยะห่างกึ่งกลางวงแหวน (วินาที) : ขอบวงแหวนอยู่ราว ๐.๒
 const JUDGE=[[.05,10,'เยี่ยมยอด!','#ffe08a',12,46,1.9],[.1,8,'ดีมาก!','#8ff0c4',9,38,1.65],[.16,5,'ดี!','#9fd8ff',6,31,1.45],[.24,2,'เกือบไป!','#ffb08a',4,26,1.25]],MISS=[9,0,'พลาด!','#ff7d62',0,0,1.1];
 const judge=d=>JUDGE.find(j=>d<j[0])||MISS;
 function burst([,,t,c,n,r,k],p){const o=el('div');o.style.setProperty('--c',c);o.style.setProperty('--k',k);const b=el('b',{textContent:t});if(p)b.append(el('small',{textContent:'+'+p}));o.append(el('u'),b);for(let i=0;i<n;i++){const s=el('i');s.style.setProperty('--a',i/n*360+(i%2?8:-8)+'deg');s.style.setProperty('--d',r*(i%2?1:.75)+'px');o.append(s)}const f=$('fx');f.querySelectorAll('b').forEach(x=>x.remove());while(f.children.length>2)f.firstChild.remove();f.append(o);setTimeout(()=>o.remove(),720)}
-function paddle(){if(!play||over||boss)return;let n=null,d=9;for(const x of notes)if(!x.hit&&Math.abs(x.t-T)<d){d=Math.abs(x.t-T);n=x}
- if(d<.24){n.hit=1;hits++;combo++;best=Math.max(best,combo);{const j=judge(d),p=j[1]*times();score+=p;burst(j,p)}charge(1/16);lead=Math.min(14,lead+.55);stroke();plunge(d<.05?1:d<.16?.8:.6);if(combo%11===0){sfx('hey',.6);sfx('dash',.4)}}else{combo=0;lead-=.4;charge(-.03);sfx('miss',.6);burst(MISS,0)}hud()}
+function paddle(){if(!play||over||boss)return;if(T<jam){jam=T+JAM;return}let n=null,d=9;for(const x of notes)if(!x.hit&&Math.abs(x.t-T)<d){d=Math.abs(x.t-T);n=x}
+ if(d<.24){n.hit=1;hits++;combo++;best=Math.max(best,combo);{const j=judge(d),p=j[1]*times();score+=p;burst(j,p)}charge(1/16);lead=Math.min(14,lead+.55);stroke();plunge(d<.05?1:d<.16?.8:.6);if(combo%11===0){sfx('hey',.6);sfx('dash',.4)}}else{jam=T+JAM;combo=0;lead-=.4;charge(-.03);sfx('miss',.6);burst(MISS,0);jamUI()}hud()}
 function steer(d){if(boss)return;if(play&&!over&&Math.abs(lane+d)<2)sfx('steer',.45,.95+Math.random()*.1);if(play&&!over)lane=Math.max(-1,Math.min(1,lane+d))}
 function pass(g,i){g.hit=1;const host=room.role==='host',c=host?g.d.lane:Math.round(bx/LANE),ok=c===g.d.lane;fill[i]=ok;if(host){setTimeout(()=>hostGate(i),1900);return}if(room.role){room.g[i]=ok?1:0;setTimeout(send,30)}const col=ok?[.5,1,.75]:[1,.35,.2];
  g.bs.forEach((b,j)=>{if(j-1===c||j-1===g.d.lane){b.m.material.map=board(g.d.opts[j],j-1===g.d.lane?1:-1);b.b.material.color.set(j-1===g.d.lane?0x50ffb0:0xff4020);b.b.material.opacity=.6}});
@@ -647,7 +650,7 @@ function step(dt){time+=dt;if(room.role&&play&&!over)T=(net.now()-room.startAt)/
   if(play&&!host&&!n.hit&&T>n.t+.26){n.hit=2;combo=0;lead-=.3;charge(-.03);hud()}
   const x=(n.t-T)*105,e=nt[i],v=play&&x>-60&&x<560;e.style.display=v?'':'none';if(v){const gi=gateOf(n.l,n.i);e.textContent=gi>=0&&fill[gi]===undefined?'?':n.s;e.style.transform=`translate(calc(-50% + ${x}px),-50%)`;e.style.color=n.hit===1?'#8ff0c4':n.hit===2?'#ff7d62':''}}
  gates.forEach((g,i)=>{if(!g.hit&&T>=g.d.t)pass(g,i);const dz=boat.position.z-g.o.position.z;g.o.visible=!host&&dz<150&&dz>-24});
- if(!over||!play)verse(T);
+ if(!over||!play)verse(T);jamUI();
  if(msgT>0&&(msgT-=dt)<=0)$('msg').classList.remove('on');
  const z=-T*SPEED,tx=lane*LANE,vx=tx-bx;
  // แรงพายเป็นคลื่นนุ่ม ๐.๖ วินาที ดันเรือที่มีมวล มีแรงต้านน้ำ แล้วไหลผ่อนกลับ
